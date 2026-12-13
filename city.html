@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aiman's City | Aiman Afia Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{ --ink:#101a2e; --paper:#fbf4e6; --pink:#f2a7d8; --lav:#c9b6f2; --gold:#f4b81c; --sky:#7cc3ee; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#5fa8dc;font-family:"Inter",system-ui,sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;touch-action:none}
+.serif{font-family:"Fraunces",Georgia,serif}
+
+/* ===== the painted world ===== */
+#viewport{position:fixed;inset:0;overflow:hidden;cursor:grab}
+#viewport.hovering{cursor:pointer}
+#world{position:absolute;left:0;top:0;width:1155px;height:1362px;transform-origin:0 0;will-change:transform}
+.layer{position:absolute;left:0;top:0;width:1155px;height:1362px;will-change:transform;pointer-events:none}
+.layer img{position:absolute;display:block;transition:filter 1.6s ease;pointer-events:none}
+.layer svg{position:absolute;left:0;top:0;width:1155px;height:1362px;overflow:visible}
+.layer svg *{pointer-events:none}
+.layer svg .hot{pointer-events:auto}
+
+/* building hover glow */
+.hot{fill:rgba(255,244,200,0);stroke:rgba(255,248,225,0);stroke-width:4;stroke-dasharray:14 10;cursor:pointer;transition:fill .3s,stroke .3s}
+.hot.on{fill:rgba(255,244,200,.16);stroke:rgba(255,248,225,.95);animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-48}}
+
+/* hand-made signs on buildings */
+.sign{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;
+  font:700 19px "Fraunces",serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
+  background:var(--paper);border:3px solid var(--ink);border-radius:6px;padding:6px 14px;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .2s}
+.sign::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:18px;background:var(--ink);transform:translateX(-50%)}
+.sign.on{transform:translate(-50%,-112%) rotate(-3deg) scale(1.08);background:#fff6cf}
+.sign small{display:block;font:600 10px "Inter",sans-serif;letter-spacing:.12em;opacity:.6;text-align:center}
+
+/* night mode */
+body.night .layer img{filter:brightness(.42) saturate(.85) hue-rotate(-8deg)}
+#nightSky{position:absolute;left:0;top:0;width:1155px;height:1000px;opacity:0;transition:opacity 1.6s;
+  background:linear-gradient(#060b1f 0%,#14204a 55%,rgba(40,40,90,0) 100%);mix-blend-mode:multiply}
+body.night #nightSky{opacity:1}
+.stars circle{fill:#fff;opacity:0;transition:opacity 1.6s}
+body.night .stars circle{opacity:var(--o)}
+.lit{fill:#ffd98a;opacity:0;transition:opacity .8s;filter:drop-shadow(0 0 4px rgba(255,200,90,.9))}
+body.night .lit.onlight{opacity:.75}
+.lit.onlight{opacity:.75}
+#moon{opacity:0;transition:opacity 1.6s}
+body.night #moon{opacity:1}
+
+/* clouds & birds */
+.cloudp{position:absolute;border-radius:50%;pointer-events:auto;cursor:pointer;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.55) 55%,rgba(255,255,255,0));transition:opacity 1.6s}
+body.night .cloudp{opacity:.25}
+.bird{position:absolute;pointer-events:auto;cursor:pointer;width:34px;height:16px}
+.bird svg{position:static;width:100%;height:100%;display:block}
+.bird path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+body.night .bird svg{position:static;width:100%;height:100%;display:block}
+.bird path{stroke:#cfd8ff}
+
+/* the character */
+#me{position:absolute;left:520px;top:1150px;width:60px;height:128px;pointer-events:auto;cursor:pointer}
+#me img{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+#meBubble{position:absolute;left:50%;bottom:105%;transform:translateX(-50%) scale(0);transform-origin:50% 100%;white-space:nowrap;
+  font:700 15px "Inter",sans-serif;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 12px;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+#meBubble.show{transform:translateX(-50%) scale(1)}
+
+/* click ripples */
+.ripple{position:fixed;width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.9);pointer-events:none;
+  transform:translate(-50%,-50%);animation:ripple .7s ease-out forwards;z-index:15}
+@keyframes ripple{to{width:110px;height:110px;opacity:0}}
+
+/* ===== interface ===== */
+#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;pointer-events:none}
+#top > *{pointer-events:auto}
+.brand{font:800 26px "Fraunces",serif;color:#fff;text-shadow:2px 2px 0 var(--ink)}
+.brand span{color:var(--gold)}
+#nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.navb,.tool{font:700 13px "Inter",sans-serif;letter-spacing:.04em;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);
+  border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .15s,box-shadow .15s}
+.navb:hover,.tool:hover{transform:translate(-1px,-2px);box-shadow:4px 5px 0 var(--ink)}
+.navb:active,.tool:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.navb.active{background:var(--ink);color:var(--paper)}
+#tools{display:flex;gap:8px}
+
+#hint{position:fixed;left:18px;bottom:18px;z-index:20;font:600 12px "Inter",sans-serif;background:var(--paper);border:2.5px solid var(--ink);
+  border-radius:8px;padding:8px 12px;box-shadow:3px 3px 0 var(--ink);line-height:1.5;transition:opacity .5s}
+#hint b{display:inline-block;border:2px solid var(--ink);border-radius:4px;padding:0 5px;margin-right:4px;font-size:11px}
+
+/* panel: paper card */
+#panel{position:fixed;top:78px;right:20px;bottom:20px;width:min(440px,calc(100vw - 40px));z-index:25;overflow-y:auto;
+  background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:8px 8px 0 var(--ink);padding:26px 24px 30px;
+  transform:translateX(130%) rotate(4deg);transition:transform .6s cubic-bezier(.34,1.3,.64,1);-webkit-user-select:text;user-select:text}
+#panel.open{transform:translateX(0) rotate(0)}
+#close{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:8px;border:2.5px solid var(--ink);background:var(--pink);
+  font:800 16px "Inter";cursor:pointer;box-shadow:3px 3px 0 var(--ink);margin:-8px -6px 0 0}
+.kicker{font:700 11px "Inter";letter-spacing:.2em;text-transform:uppercase;color:#7a5bd1;margin-bottom:4px}
+#panel h2{font:800 34px/1.05 "Fraunces",serif;margin-bottom:12px}
+#panel h3{font:700 19px "Fraunces",serif;margin:20px 0 8px}
+#panel p{font-size:15px;line-height:1.65;margin-bottom:10px}
+.head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.avatar{width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font:600 12.5px "Inter";border:2px solid var(--ink);border-radius:999px;padding:4px 10px;background:#fff}
+.card{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:3px 3px 0 var(--ink);transition:transform .2s}
+.card:hover{transform:translate(-2px,-2px) rotate(-.4deg)}
+.card h4{font:700 16px "Fraunces",serif;margin-bottom:3px}
+.card p{font-size:14px !important;margin:0 !important}
+.card.gold{background:#fff6d6}
+ul.tl{list-style:none;border-left:3px solid var(--ink);padding-left:12px}
+ul.tl li{margin-bottom:6px;line-height:1.45;font-size:14.5px}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.gallery img{width:100%;height:115px;object-fit:cover;border:2.5px solid var(--ink);border-radius:8px;cursor:zoom-in;transition:transform .2s}
+.gallery img:hover{transform:rotate(-1.5deg) scale(1.03)}
+.btn{display:inline-block;margin-top:10px;font:700 14px "Inter";background:var(--ink);color:var(--paper);text-decoration:none;
+  border-radius:8px;padding:10px 16px;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--pink)}
+.contact{display:flex;gap:10px;align-items:center;background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:11px 13px;
+  margin-bottom:8px;text-decoration:none;color:var(--ink);font-weight:600;box-shadow:3px 3px 0 var(--ink)}
+.contact span{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--lav);font-weight:800}
+#lightbox{position:fixed;inset:0;z-index:40;background:rgba(16,26,46,.88);display:grid;place-items:center;cursor:zoom-out}
+#lightbox img{max-width:92vw;max-height:88vh;border:4px solid var(--paper);border-radius:8px}
+
+#loading{position:fixed;inset:0;z-index:50;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 20px "Fraunces",serif;transition:opacity .8s}
+#loading.done{opacity:0;pointer-events:none}
+
+@media (max-width:760px){
+  #top{flex-wrap:wrap;gap:8px;padding:10px}
+  .brand{font-size:20px}
+  #nav{order:3;width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px}
+  .navb{flex:0 0 auto;font-size:12px;padding:6px 10px}
+  #panel{top:auto;height:62vh;left:10px;right:10px;bottom:10px;width:auto;transform:translateY(120%)}
+  #panel.open{transform:translateY(0)}
+  #hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="loading">painting the city…</div>
+
+<div id="viewport">
+  <div id="world">
+    <!-- LAYER 0: the full painting + small buildings -->
+    <div class="layer" id="L0" data-depth="0.35">
+      <img src="assets/city/bg.jpg" style="left:0;top:0;width:1155px;height:1362px" alt="Aiman's painted city" />
+      <div id="nightSky"></div>
+      <svg viewBox="0 0 1155 1362">
+        <g class="stars" id="stars"></g>
+        <g id="moon"><circle cx="190" cy="150" r="46" fill="#f6efd2"/><circle cx="210" cy="138" r="44" fill="#0c1430" opacity=".9"/></g>
+        <g id="lights0"></g>
+        <polygon class="hot" data-k="awards"  points="358,757 492,760 492,1000 360,995"/>
+        <polygon class="hot" data-k="stage"   points="188,800 250,795 350,805 350,1000 320,1000 320,1100 188,1095"/>
+        <polygon class="hot" data-k="art"     points="0,958 30,960 130,1005 132,1215 0,1232"/>
+        <polygon class="hot" data-k="contact" points="322,997 372,1000 440,990 495,1000 495,1145 385,1150 322,1120"/>
+      </svg>
+      <div id="clouds"></div>
+      <div class="sign" data-k="awards"  style="left:425px;top:735px">Awards<small>hall of fame</small></div>
+      <div class="sign" data-k="stage"   style="left:268px;top:780px">Stage<small>host · mentor</small></div>
+      <div class="sign" data-k="art"     style="left:66px;top:940px">Art<small>studio</small></div>
+      <div class="sign" data-k="contact" style="left:410px;top:982px">Contact<small>post office</small></div>
+    </div>
+    <!-- LAYER 1: the big glass tower -->
+    <div class="layer" id="L1" data-depth="0.7">
+      <img src="assets/city/tower.png" style="left:599px;top:154px;width:333px;height:1111px" alt="" />
+      <svg viewBox="0 0 1155 1362">
+        <g id="lights1"></g>
+        <polygon class="hot" data-k="about" points="601,228 740,156 762,168 927,240 929,1205 905,1215 765,1262 745,1262 628,1160 605,1100"/>
+      </svg>
+      <div class="sign" data-k="about" style="left:765px;top:128px">About me<small>the tower</small></div>
+      <div id="me"><div id="meBubble">Hi! Pick a building ✨</div><img id="meImg" src="assets/character/back.svg" alt="Aiman's character" /></div>
+    </div>
+    <!-- LAYER 2: the dark glass building on the right -->
+    <div class="layer" id="L2" data-depth="0.95">
+      <img src="assets/city/right.png" style="left:942px;top:549px;width:213px;height:699px" alt="" />
+      <svg viewBox="0 0 1155 1362">
+        <g id="lights2"></g>
+        <polygon class="hot" data-k="robotics" points="944,668 1116,672 1118,1215 950,1245"/>
+      </svg>
+      <div class="sign" data-k="robotics" style="left:1030px;top:636px">Robotics<small>the lab</small></div>
+    </div>
+    <!-- LAYER 3: foreground roof + trees (moves the most) -->
+    <div class="layer" id="L3" data-depth="1.5">
+      <img src="assets/city/fg.png" style="left:0;top:1099px;width:1155px;height:263px" alt="" />
+    </div>
+    <div class="layer" id="birdsLayer" data-depth="1.1"></div>
+  </div>
+</div>
+
+<header id="top">
+  <div class="brand">Aiman<span>'s</span> City</div>
+  <nav id="nav">
+    <button class="navb" data-k="about">About</button>
+    <button class="navb" data-k="robotics">Robotics</button>
+    <button class="navb" data-k="awards">Awards</button>
+    <button class="navb" data-k="art">Art</button>
+    <button class="navb" data-k="stage">Stage</button>
+    <button class="navb" data-k="contact">Contact</button>
+  </nav>
+  <div id="tools">
+    <button class="tool" id="nightBtn">🌙 Night</button>
+    <button class="tool" id="musicBtn">♪ Off</button>
+    <a class="tool" href="index.html" style="text-decoration:none">↺ Intro</a>
+  </div>
+</header>
+
+<div id="hint"><b>move</b> look around &nbsp;·&nbsp; <b>click</b> a building &nbsp;·&nbsp; <b>click</b> the sky, clouds &amp; birds</div>
+
+<aside id="panel"><button id="close" aria-label="Close">✕</button><div id="pc"></div></aside>
+
+<!-- ============ PANEL CONTENT: edit your text here ============ -->
+<template id="t-about">
+  <div class="head"><img class="avatar" src="assets/aiman.jpg" alt="Aiman Afia"/><div><p class="kicker">The Tower · About</p><h2>Aiman Afia</h2></div></div>
+  <p>I'm a <b>3rd-year Mechanical Engineering student at CUET</b> who builds robots that move, fly and think. I also paint <b>2D backgrounds</b>, and this whole city is one of my paintings.</p>
+  <p>My goal is a career in <b>robotics</b>, where engineering and storytelling meet.</p>
+  <div class="tags"><span>Robotics &amp; drones</span><span>Arduino / ESP32</span><span>ROS</span><span>C &amp; Python</span><span>Machine learning</span><span>CAD</span><span>2D backgrounds</span><span>Animation</span><span>Public speaking</span></div>
+  <h3>Education</h3>
+  <ul class="tl"><li><b>BSc Mechanical Engineering</b>: CUET (3rd year)</li><li><b>HSC, GPA 5.00</b>: Ispahani Public School &amp; College</li></ul>
+</template>
+<template id="t-robotics">
+  <p class="kicker">The Lab</p><h2>Things I build</h2>
+  <div class="card"><h4>🚁 Quadcopter / Drone</h4><p>Designed and assembled a quadcopter: picked the components, did the wiring and tuned it.</p></div>
+  <div class="card"><h4>✋ Gesture-Controlled Rover</h4><p>Driven by hand gestures (MediaPipe), with an ML self-driving mode. Built while learning ROS. <i>In progress.</i></p></div>
+  <div class="card"><h4>⚽ Robo Soccer, MIE Robolution 1.0</h4><p>Team Valiant Automatron: robot control, movement tuning and match strategy.</p></div>
+  <div class="card"><h4>🐾 Tiny Walking Robot</h4><p>An ESP32 quadruped with 8 servos and an OLED face. <i>In progress.</i></p></div>
+  <div class="card"><h4>♻️ Polythene to Petrol</h4><p>IPSC Olympiad Science Fair: turning polythene waste into fuel.</p></div>
+  <h3>Research</h3>
+  <ul class="tl"><li>Review paper: machine learning for fracture-resistant ceramics</li><li>Literature review: LPBF AlSi10Mg process parameter optimization</li></ul>
+  <a class="btn" href="https://github.com/floraaaafiya" target="_blank" rel="noopener">My GitHub →</a>
+</template>
+<template id="t-awards">
+  <p class="kicker">Hall of Fame</p><h2>Awards</h2>
+  <div class="card gold"><h4>🥇 Best Emerging Idea Award</h4><p>3-Minute Thesis (3MT), SciBlitz 2.0, IEEE CUET Student Branch. Out of 100+ teams.</p></div>
+  <div class="card gold"><h4>🏆 Winner: CaseQuest, Envision 2.0</h4><p>Case competition</p></div>
+  <div class="card"><h4>🥈 1st Runner-Up: intraBiz 1.0</h4><p>My first case competition, Supply Chain and Business Alliance, CUET</p></div>
+  <div class="card"><h4>⭐ Finalist: KBEC NEXUS Season 2</h4><p>KUET Business &amp; Entrepreneurship Club</p></div>
+  <div class="card"><h4>🤖 Position: RMA Hackathon</h4><p>Hands-on Introduction to Robotics 2.0</p></div>
+</template>
+<template id="t-art">
+  <p class="kicker">The Studio</p><h2>My art</h2>
+  <p>I'm a <b>2D background artist</b>: cities, rooms and skies for animation. More on my page <b>sketch.error</b>.</p>
+  <div class="gallery">
+    <img src="assets/art-city.jpg" alt="City"/><img src="assets/art-sunset.jpg" alt="Sunset"/>
+    <img src="assets/art-building.jpg" alt="Building at night"/><img src="assets/art-bedroom.jpg" alt="Bedroom"/>
+    <img src="assets/art-classroom.jpg" alt="Classroom"/><img src="assets/art-eye-flower.jpg" alt="Eye and flower"/>
+  </div>
+  <p style="font-size:13px;opacity:.75">Also: storyboard artist for a short film.</p>
+  <a class="btn" href="#" target="_blank" rel="noopener">Visit sketch.error →</a>
+</template>
+<template id="t-stage">
+  <p class="kicker">The Stage</p><h2>Host, mentor, volunteer</h2>
+  <div class="card"><h4>🎤 Event Host</h4><p>Hosted many shows, including CASCADE 1.0 and the Marico "Over the Wall" Roadshow.</p></div>
+  <div class="card"><h4>🧑‍🏫 Robotics Mentor</h4><p>Mentored batch 24 in Hands-on Introduction to Robotics 2.0, and guide juniors in circuits and coding.</p></div>
+  <div class="card"><h4>❤️ Volunteer</h4><p>Red Crescent: vaccine-aid drives, flood relief and community outreach.</p></div>
+</template>
+<template id="t-contact">
+  <p class="kicker">Post Office</p><h2>Let's talk</h2>
+  <p>Open to research, robotics projects, art collaborations and hosting.</p>
+  <a class="contact" href="mailto:afia0630ha@gmail.com"><span>✉</span>afia0630ha@gmail.com</a>
+  <a class="contact" href="https://www.linkedin.com/in/aiman-afia-65475b367" target="_blank" rel="noopener"><span>in</span>LinkedIn</a>
+  <a class="contact" href="https://github.com/floraaaafiya" target="_blank" rel="noopener"><span>⌨</span>GitHub</a>
+  <a class="contact" href="#" target="_blank" rel="noopener"><span>K</span>Kaggle</a>
+</template>
+
+<script>
+/* =========================================================
+   AIMAN'S CITY: the painting is the world.
+   ========================================================= */
+const IMG_W = 1155, IMG_H = 1362;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const world = $("#world"), viewport = $("#viewport");
+const layers = $$(".layer");
+
+/* Where the camera looks for each building (image pixels) and how close */
+const SPOTS = {
+  about:    { x: 765, y: 700,  zoom: 1.0, line: "This tower is me. Engineer by day, artist by night." },
+  robotics: { x: 1030, y: 900, zoom: 1.7,  line: "Welcome to my lab!" },
+  awards:   { x: 425, y: 870,  zoom: 2.0,  line: "My trophy shelf ✨" },
+  art:      { x: 70,  y: 1080, zoom: 2.0,  line: "I painted everything you see here." },
+  stage:    { x: 268, y: 930,  zoom: 2.0,  line: "Mic check... 1, 2!" },
+  contact:  { x: 410, y: 1060, zoom: 2.1,  line: "Send me a letter 💌" },
+};
+
+/* ---------- sound kit (made with code, no files) ---------- */
+let ac=null, master=null, musicOn=false, musicTimer=null, musicBus=null;
+function audio(){ if(!ac){ ac=new (window.AudioContext||window.webkitAudioContext)(); master=ac.createGain(); master.gain.value=.55; master.connect(ac.destination);
+  musicBus=ac.createGain(); musicBus.gain.value=0; musicBus.connect(master);
+  const d=ac.createDelay(); d.delayTime.value=.33; const fb=ac.createGain(); fb.gain.value=.3; d.connect(fb); fb.connect(d); d.connect(musicBus); musicBus.echo=d; }
+  if(ac.state==="suspended") ac.resume(); return ac; }
+function tone(f,{type="sine",dur=.25,vol=.2,when=0,to=null,bus=null}={}){ if(!ac) return;
+  const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+  if(to) o.frequency.exponentialRampToValueAtTime(to,t+dur); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g); g.connect(bus||master); o.start(t); o.stop(t+dur+.05); }
+function noise(dur,from,to,vol){ if(!ac) return; const len=ac.sampleRate*dur,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.sin(i/len*Math.PI);
+  const s=ac.createBufferSource(); s.buffer=b; const f=ac.createBiquadFilter(); f.type="bandpass"; f.Q.value=1;
+  f.frequency.setValueAtTime(from,ac.currentTime); f.frequency.exponentialRampToValueAtTime(to,ac.currentTime+dur);
+  const g=ac.createGain(); g.gain.value=vol; s.connect(f); f.connect(g); g.connect(master); s.start(); }
+const PENTA=[392,440,523.25,587.33,659.25,783.99,880,1046.5];
+const sfx={
+  hover(){ tone(1250,{dur:.05,vol:.05}); },
+  click(){ tone(700,{type:"triangle",dur:.1,vol:.15,to:1050}); },
+  whoosh(){ noise(.8,300,2400,.22); },
+  open(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,{dur:.55,vol:.1,when:i*.07})); },
+  close(){ tone(720,{type:"triangle",dur:.18,vol:.13,to:360}); },
+  poof(){ noise(.5,1200,400,.18); },
+  chirp(){ [2400,3100,2600,3300].forEach((f,i)=>tone(f,{dur:.07,vol:.06,when:i*.07,to:f*1.3})); },
+  note(xFrac){ const f=PENTA[Math.min(PENTA.length-1,Math.floor(xFrac*PENTA.length))]; tone(f,{dur:.9,vol:.09}); tone(f*2,{dur:.5,vol:.025}); },
+  night(){ [880,659.25,523.25].forEach((f,i)=>tone(f,{dur:.8,vol:.08,when:i*.12})); },
+  day(){ [523.25,659.25,880].forEach((f,i)=>tone(f,{dur:.8,vol:.08,when:i*.12})); },
+  hello(){ [659.25,783.99,1046.5].forEach((f,i)=>tone(f,{type:"triangle",dur:.18,vol:.1,when:i*.08})); },
+};
+const CHORDS=[[196,246.9,293.7,370],[174.6,220,261.6,329.6],[164.8,207.7,246.9,329.6],[146.8,185,220,293.7]];
+let ci=0;
+function musicStep(){ const ch=CHORDS[ci++%4]; ch.forEach(f=>{ tone(f,{type:"triangle",dur:4.3,vol:.045,bus:musicBus}); tone(f*1.004,{dur:4.3,vol:.035,bus:musicBus}); });
+  for(let i=0;i<4;i++) if(Math.random()<.65) tone(PENTA[3+Math.floor(Math.random()*5)],{dur:1.3,vol:.05,when:i+Math.random()*.3,bus:musicBus.echo}); }
+function setMusic(on){ audio(); musicOn=on; $("#musicBtn").textContent=on?"♪ On":"♪ Off";
+  musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.linearRampToValueAtTime(on?1:0,ac.currentTime+1);
+  clearInterval(musicTimer); if(on){ musicStep(); musicTimer=setInterval(musicStep,4000); } }
+
+/* ---------- camera ---------- */
+const cam = { fx: 600, fy: 760, z: 1 };        // current
+const goal = { fx: 600, fy: 760, z: 1 };       // target
+const look = { x: 0, y: 0 }, lookGoal = { x: 0, y: 0 }; // -1..1 from mouse / drag / tilt
+let focused = null;
+function baseScale(){ return Math.max(innerWidth/IMG_W, innerHeight/IMG_H) * 1.06; }
+function anchorX(){ return (focused && innerWidth > 760) ? innerWidth*0.33 : innerWidth/2; }
+function anchorY(){ return (focused && innerWidth <= 760) ? innerHeight*0.2 : innerHeight/2; }
+
+function tick(){
+  // ease everything toward its goal
+  cam.fx += (goal.fx-cam.fx)*.07; cam.fy += (goal.fy-cam.fy)*.07; cam.z += (goal.z-cam.z)*.07;
+  look.x += (lookGoal.x-look.x)*.08; look.y += (lookGoal.y-look.y)*.08;
+
+  const S = baseScale()*cam.z;
+  // when not focused, looking around pans across the painting
+  let fx = cam.fx, fy = cam.fy;
+  if(!focused){
+    const halfW = innerWidth/(2*S), halfH = innerHeight/(2*S);
+    const rx = Math.max(0, IMG_W/2 - halfW - 30), ry = Math.max(0, IMG_H/2 - halfH - 30);
+    fx = IMG_W/2 + look.x*rx; fy = IMG_H/2 + look.y*ry;
+    goal.fx = fx; goal.fy = fy; cam.fx = fx; cam.fy = fy;
+  }
+  let tx = anchorX() - fx*S, ty = anchorY() - fy*S;
+  if(!focused){ // keep the painting covering the screen
+    tx = Math.min(0, Math.max(innerWidth - IMG_W*S, tx));
+    ty = Math.min(0, Math.max(innerHeight - IMG_H*S, ty));
+  }
+  world.style.transform = `translate(${tx}px,${ty}px) scale(${S})`;
+  // parallax: nearer layers slide more
+  layers.forEach(l => { const d = +l.dataset.depth || 0;
+    l.style.transform = `translate(${-look.x*d*14}px,${-look.y*d*9}px)`; });
+  requestAnimationFrame(tick);
+}
+
+/* looking around: mouse, touch drag, phone tilt */
+let dragging=null, moved=0;
+viewport.addEventListener("pointermove", e => {
+  if(e.pointerType==="mouse" && !dragging){ lookGoal.x = (e.clientX/innerWidth)*2-1; lookGoal.y = (e.clientY/innerHeight)*2-1; }
+  if(dragging){ const dx=e.clientX-dragging.x, dy=e.clientY-dragging.y; moved+=Math.abs(dx)+Math.abs(dy);
+    lookGoal.x=Math.max(-1,Math.min(1,lookGoal.x-dx/innerWidth*2.2)); lookGoal.y=Math.max(-1,Math.min(1,lookGoal.y-dy/innerHeight*2.2));
+    dragging={x:e.clientX,y:e.clientY}; }
+});
+viewport.addEventListener("pointerdown", e => { if(e.pointerType!=="mouse"){ dragging={x:e.clientX,y:e.clientY}; moved=0; } });
+addEventListener("pointerup", () => dragging=null);
+addEventListener("deviceorientation", e => { if(e.gamma==null || focused) return;
+  lookGoal.x = Math.max(-1,Math.min(1,e.gamma/25)); lookGoal.y = Math.max(-1,Math.min(1,(e.beta-45)/25)); });
+
+/* ---------- buildings: hover + click ---------- */
+function setHover(k,on){ $$(`[data-k="${k}"]`).forEach(el=>el.classList.toggle("on",on)); viewport.classList.toggle("hovering",on); }
+$$(".hot,.sign").forEach(el=>{
+  el.addEventListener("pointerenter",()=>{ setHover(el.dataset.k,true); sfx.hover(); });
+  el.addEventListener("pointerleave",()=>setHover(el.dataset.k,false));
+  el.addEventListener("click",e=>{ e.stopPropagation(); if(moved>12) return; audio(); open(el.dataset.k); });
+});
+$$(".navb").forEach(b=>b.addEventListener("click",()=>{ audio(); sfx.click(); open(b.dataset.k); }));
+
+function open(k){
+  const s = SPOTS[k]; focused = k;
+  goal.fx = s.x; goal.fy = s.y; goal.z = s.zoom; lookGoal.x = 0; lookGoal.y = 0;
+  sfx.whoosh(); setTimeout(sfx.open, 500);
+  // that building's lights switch on one by one
+  $$(`.lit[data-k="${k}"]`).forEach((r,i)=>setTimeout(()=>r.classList.add("onlight"), 300+i*25));
+  $("#pc").innerHTML = ""; $("#pc").appendChild($(`#t-${k}`).content.cloneNode(true));
+  $("#panel").scrollTop = 0; setTimeout(()=>$("#panel").classList.add("open"), 350);
+  $$(".navb").forEach(b=>b.classList.toggle("active", b.dataset.k===k));
+  say(s.line);
+}
+function closePanel(){
+  sfx.close(); focused=null; goal.z=1; $("#panel").classList.remove("open");
+  $$(".navb").forEach(b=>b.classList.remove("active"));
+  if(!document.body.classList.contains("night")) $$(".lit").forEach(r=>r.classList.remove("onlight"));
+}
+$("#close").addEventListener("click", closePanel);
+addEventListener("keydown", e => { if(e.key==="Escape" && focused) closePanel(); });
+
+/* paintings in the art panel open big */
+$("#pc").addEventListener("click", e => {
+  if(e.target.matches(".gallery img")){ sfx.click(); const lb=document.createElement("div"); lb.id="lightbox";
+    lb.innerHTML=`<img src="${e.target.src}" alt="">`; lb.onclick=()=>{ sfx.close(); lb.remove(); }; document.body.appendChild(lb); }
+});
+
+/* ---------- night mode with lit windows ---------- */
+const POLYS = {
+  about:   { g:"#lights1", pts:[[601,228],[740,156],[927,240],[929,1205],[765,1262],[628,1160]], box:[610,250,925,1190], n:80 },
+  robotics:{ g:"#lights2", pts:[[944,668],[1116,672],[1118,1215],[950,1245]], box:[950,690,1112,1210], n:34 },
+  awards:  { g:"#lights0", pts:[[358,757],[492,760],[492,1000],[360,995]], box:[362,765,488,990], n:16 },
+  stage:   { g:"#lights0", pts:[[188,800],[350,805],[350,1000],[320,1100],[188,1095]], box:[192,810,345,1090], n:18 },
+  art:     { g:"#lights0", pts:[[0,958],[130,1005],[132,1215],[0,1232]], box:[4,975,128,1210], n:12 },
+  contact: { g:"#lights0", pts:[[322,997],[495,1000],[495,1145],[322,1120]], box:[326,1005,492,1135], n:12 },
+};
+function inside(x,y,p){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i],[xj,yj]=p[j];
+  if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+const NS="http://www.w3.org/2000/svg";
+Object.entries(POLYS).forEach(([k,P])=>{
+  const g=$(P.g); let made=0, tries=0;
+  while(made<P.n && tries<2000){ tries++;
+    const x=P.box[0]+Math.random()*(P.box[2]-P.box[0]), y=P.box[1]+Math.random()*(P.box[3]-P.box[1]);
+    if(!inside(x,y,P.pts)) continue;
+    const r=document.createElementNS(NS,"rect"); r.setAttribute("x",x.toFixed(1)); r.setAttribute("y",y.toFixed(1));
+    r.setAttribute("width",(6+Math.random()*5).toFixed(1)); r.setAttribute("height",(4+Math.random()*3).toFixed(1)); r.setAttribute("rx","1.5");
+    r.setAttribute("class","lit"); r.dataset.k=k; r.dataset.night = Math.random()<.45 ? "1" : "";
+    g.appendChild(r); made++; }
+});
+// stars
+for(let i=0;i<120;i++){ const c=document.createElementNS(NS,"circle");
+  c.setAttribute("cx",(Math.random()*1155).toFixed(0)); c.setAttribute("cy",(Math.random()*650).toFixed(0));
+  c.setAttribute("r",(Math.random()*1.8+.4).toFixed(1)); c.style.setProperty("--o",(.4+Math.random()*.6).toFixed(2)); $("#stars").appendChild(c); }
+// windows twinkle at night
+setInterval(()=>{ if(!document.body.classList.contains("night")) return;
+  const all=$$(".lit"); for(let i=0;i<6;i++){ const r=all[Math.floor(Math.random()*all.length)]; r.classList.toggle("onlight"); } }, 700);
+
+$("#nightBtn").addEventListener("click",()=>{ audio();
+  const night = document.body.classList.toggle("night");
+  $("#nightBtn").textContent = night ? "☀️ Day" : "🌙 Night";
+  night ? sfx.night() : sfx.day();
+  $$(".lit").forEach((r,i)=>setTimeout(()=>r.classList.toggle("onlight", night && (!!r.dataset.night || r.dataset.k===focused)), Math.random()*1400));
+  say(night ? "The city never sleeps. Neither do engineers 😅" : "Good morning, city!");
+});
+
+/* ---------- clouds you can poke ---------- */
+function makeCloud(){
+  const c=document.createElement("div"); c.className="cloudp";
+  const w=120+Math.random()*170; c.style.width=w+"px"; c.style.height=w*.42+"px";
+  c.style.left=(-200+Math.random()*1300)+"px"; c.style.top=(60+Math.random()*420)+"px";
+  const speed=.08+Math.random()*.12; let x=parseFloat(c.style.left);
+  (function drift(){ if(!c.isConnected) return; x+=speed; if(x>1250) x=-300; c.style.left=x+"px"; requestAnimationFrame(drift); })();
+  c.addEventListener("click",e=>{ e.stopPropagation(); audio(); sfx.poof();
+    c.animate([{transform:"scale(1)",opacity:1},{transform:"scale(1.8)",opacity:0}],{duration:600,fill:"forwards"});
+    setTimeout(()=>{ c.remove(); makeCloud(); }, 3000); });
+  $("#clouds").appendChild(c);
+}
+for(let i=0;i<7;i++) makeCloud();
+
+/* ---------- birds ---------- */
+function makeBird(){
+  const b=document.createElement("div"); b.className="bird";
+  b.innerHTML=`<svg viewBox="0 0 34 16"><path d="M2 8 Q9 1 17 9 Q25 1 32 8"/></svg>`;
+  const y0=80+Math.random()*450, dir=Math.random()<.5?1:-1; let x=dir>0?-60:1220, t=0, fast=1;
+  b.style.top=y0+"px"; const path=b.querySelector("path");
+  $("#birdsLayer").appendChild(b);
+  (function fly(){ if(!b.isConnected) return; t+=.05*fast; x+=dir*(1.2*fast);
+    b.style.left=x+"px"; b.style.top=(y0+Math.sin(t*.6)*12)+"px";
+    const flap=Math.sin(t*5)*6; path.setAttribute("d",`M2 ${8+flap*.3} Q9 ${1+flap} 17 9 Q25 ${1+flap} 32 ${8+flap*.3}`);
+    if(x<-100||x>1260){ b.remove(); return; } requestAnimationFrame(fly); })();
+  b.addEventListener("click",e=>{ e.stopPropagation(); audio(); sfx.chirp(); fast=3; b.style.pointerEvents="none"; });
+}
+setInterval(()=>{ if($$(".bird").length<4) makeBird(); }, 2600); makeBird();
+
+/* ---------- clicking empty space: the city plays music ---------- */
+viewport.addEventListener("click", e => {
+  if(moved>12) return; audio(); sfx.note(e.clientX/innerWidth);
+  const r=document.createElement("div"); r.className="ripple"; r.style.left=e.clientX+"px"; r.style.top=e.clientY+"px";
+  document.body.appendChild(r); setTimeout(()=>r.remove(),700);
+});
+
+/* ---------- the character on the street ---------- */
+const FRAMES={ back:"assets/character/back.svg", side:"assets/character/side.svg", front:"assets/character/front.svg" };
+Object.values(FRAMES).forEach(s=>{ const i=new Image(); i.src=s; });
+let bubbleTimer=null;
+function say(text){ const b=$("#meBubble"); b.textContent=text; b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+  clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>b.classList.remove("show"), 3800); turnToFront(); }
+let facing="back";
+async function turnToFront(){
+  if(facing==="front") return; const img=$("#meImg");
+  for(const f of ["side","front"]){ await img.animate([{transform:"scaleX(1)"},{transform:"scaleX(.85)"}],{duration:90,fill:"forwards"}).finished;
+    img.src=FRAMES[f]; await img.animate([{transform:"scaleX(.85)"},{transform:"scaleX(1)"}],{duration:150,fill:"forwards",easing:"cubic-bezier(.34,1.56,.64,1)"}).finished; }
+  facing="front";
+}
+const LINES=["Hi! I'm Aiman 👋","Try night mode 🌙","Poke a cloud ☁️","Click the sky, it sings ♪","Every building is a page!"];
+let li=0;
+$("#me").addEventListener("click",e=>{ e.stopPropagation(); audio(); sfx.hello(); say(LINES[li++%LINES.length]);
+  $("#meImg").animate([{transform:"translateY(0)"},{transform:"translateY(-18px)"},{transform:"translateY(0)"}],{duration:420,easing:"ease-out"}); });
+
+$("#musicBtn").addEventListener("click",()=>{ audio(); sfx.click(); setMusic(!musicOn); });
+
+/* ---------- start ---------- */
+window.addEventListener("load",()=>{ $("#loading").classList.add("done"); setTimeout(()=>say("Hi! Pick a building ✨"),900); });
+setTimeout(()=>$("#hint").style.opacity=0, 12000);
+requestAnimationFrame(tick);
+window.__city = { open, closePanel };
+</script>
+</body>
+</html>
