@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aiman Afia | Mechanical Engineer · Artist</title>
+<meta name="description" content="Aiman Afia: mechanical engineering student at CUET, robot builder, 2D background artist and host." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ======= Colours & sizes: edit here ======= */
+:root{
+  --navy:#101a2e; --cream:#fbf6ee; --pink:#f2a7d8; --lav:#c9b6f2; --sky:#7cc3ee; --gold:#f4b81c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);color:var(--cream);font-family:"Inter",system-ui,sans-serif}
+.serif{font-family:"Fraunces",Georgia,serif}
+
+/* ---------- start gate (needed so sound can play) ---------- */
+#gate{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--navy);transition:opacity .8s ease}
+#gate.gone{opacity:0;pointer-events:none}
+#gate .inner{text-align:center}
+#gate p{letter-spacing:.35em;text-transform:uppercase;font-size:.72rem;opacity:.6;margin-bottom:1.4rem}
+#startBtn{font-family:"Fraunces",serif;font-size:1.35rem;color:var(--cream);background:none;border:1px solid rgba(251,246,238,.5);
+  padding:.9rem 2.4rem;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
+#startBtn:hover{background:var(--cream);color:var(--navy)}
+#gate small{display:block;margin-top:1rem;opacity:.45;font-size:.75rem}
+
+/* ---------- scene 1: the city painting ---------- */
+#scene1{position:fixed;inset:0;overflow:hidden}
+#city{position:absolute;inset:-4%;background:url("assets/art-city.jpg") center 35%/cover no-repeat;
+  transform-origin:66% 30%;will-change:transform,filter}
+#scene1 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,26,46,0) 55%,rgba(16,26,46,.65) 100%)}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,255,255,0));filter:blur(4px);pointer-events:none}
+#nameplate{position:absolute;left:5vw;bottom:7vh;opacity:0;transform:translateY(20px)}
+#nameplate small{letter-spacing:.35em;text-transform:uppercase;font-size:.75rem;opacity:.85}
+#nameplate h1{font-size:clamp(2.8rem,8vw,6.5rem);line-height:.95;font-weight:800;text-shadow:0 8px 40px rgba(16,26,46,.6)}
+
+/* flash used for the scene change */
+#flash{position:fixed;inset:0;background:var(--cream);opacity:0;pointer-events:none;z-index:20}
+
+/* ---------- scene 2: the character ---------- */
+#scene2{position:fixed;inset:0;opacity:0;pointer-events:none}
+#scene2.on{opacity:1;pointer-events:auto}
+#bg2{position:absolute;inset:-6%;background:url("assets/art-city.jpg") center 30%/cover no-repeat;filter:blur(7px) saturate(1.1) brightness(.55);transform:scale(1.15)}
+#scene2 .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 35% 60%,rgba(16,26,46,0) 20%,rgba(16,26,46,.85) 80%)}
+#stage{position:absolute;inset:0;display:grid;grid-template-columns:minmax(220px,40%) 1fr;align-items:end;padding:0 6vw}
+#charWrap{position:relative;height:84vh;display:flex;align-items:flex-end;justify-content:center}
+#char{height:100%;width:auto;max-width:100%;object-fit:contain;transform-origin:50% 100%;opacity:0;
+  filter:drop-shadow(0 20px 40px rgba(0,0,0,.45))}
+#floorGlow{position:absolute;bottom:-2vh;left:50%;width:70%;height:5vh;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(242,167,216,.45),rgba(242,167,216,0));opacity:0}
+
+#lines{align-self:center;display:flex;flex-direction:column;gap:14px;padding-bottom:4vh}
+.line{opacity:0;transform:translateY(24px) scale(.96);transform-origin:left center;width:fit-content;max-width:100%}
+.line.hello{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(2.6rem,6.5vw,5.8rem);line-height:1}
+.line.hello em{font-style:normal;color:var(--pink)}
+.line.chip{display:flex;align-items:center;gap:12px;padding:12px 20px 12px 14px;border-radius:14px;
+  background:rgba(251,246,238,.1);border:1px solid rgba(251,246,238,.22);backdrop-filter:blur(10px);font-size:clamp(1rem,1.6vw,1.2rem)}
+.line.chip b{color:var(--cream)}
+.line.chip .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:1.1rem;background:rgba(251,246,238,.14)}
+.line.chip span.sub{opacity:.7}
+#actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.btn{font:600 1rem "Inter",sans-serif;padding:13px 22px;border-radius:999px;border:1px solid var(--cream);cursor:pointer;text-decoration:none;
+  transition:transform .2s,background .2s,color .2s}
+.btn.primary{background:var(--cream);color:var(--navy)}
+.btn.ghost{background:transparent;color:var(--cream)}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost:hover{background:rgba(251,246,238,.12)}
+
+/* ---------- always-on controls ---------- */
+.ctrl{position:fixed;top:18px;z-index:30;font:500 .8rem "Inter",sans-serif;letter-spacing:.08em;color:var(--cream);
+  background:rgba(16,26,46,.35);border:1px solid rgba(251,246,238,.3);backdrop-filter:blur(8px);padding:8px 14px;border-radius:999px;cursor:pointer}
+#skipBtn{right:18px}
+#soundBtn{right:96px}
+
+@media (max-width:760px){
+  #stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:0 6vw}
+  #lines{order:-1;align-self:start;padding-top:12vh;gap:10px}
+  #charWrap{height:40vh;position:absolute;bottom:0;left:0;right:0}
+  .line.chip{font-size:.92rem;padding:9px 14px 9px 10px}
+  .line.chip .ico{width:28px;height:28px}
+}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="inner">
+    <p>Aiman Afia · Portfolio</p>
+    <button id="startBtn">Begin ▸</button>
+    <small>sound on for the full experience</small>
+  </div>
+</div>
+
+<button class="ctrl" id="soundBtn">SOUND ON</button>
+<button class="ctrl" id="skipBtn">SKIP ▸▸</button>
+
+<!-- SCENE 1 -->
+<section id="scene1">
+  <div id="city"></div>
+  <div class="shade"></div>
+  <div id="nameplate">
+    <small>a world painted by</small>
+    <h1 class="serif">Aiman Afia</h1>
+  </div>
+</section>
+
+<div id="flash"></div>
+
+<!-- SCENE 2 -->
+<section id="scene2">
+  <div id="bg2"></div>
+  <div class="vignette"></div>
+  <div id="stage">
+    <div id="charWrap">
+      <div id="floorGlow"></div>
+      <img id="char" alt="Aiman's character" src="assets/character/back.svg" />
+    </div>
+    <div id="lines">
+      <div class="line hello">Hi, I'm <em>Aiman</em>.</div>
+      <div class="line chip"><span class="ico">⚙️</span><span><b>Mechanical Engineering</b> <span class="sub">· 3rd year, CUET</span></span></div>
+      <div class="line chip"><span class="ico">🤖</span><span><b>I build robots &amp; drones</b> <span class="sub">· Arduino, ESP32, ROS</span></span></div>
+      <div class="line chip"><span class="ico">🎨</span><span><b>2D background artist</b> <span class="sub">· I painted this city</span></span></div>
+      <div class="line chip"><span class="ico">🎤</span><span><b>Host &amp; storyteller</b> <span class="sub">· 3MT Best Emerging Idea</span></span></div>
+      <div class="line" id="actions">
+        <a class="btn primary" href="world.html">Explore my work →</a>
+        <button class="btn ghost" id="replayBtn">↺ Replay</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* =========================================================
+   CHARACTER FRAMES — replace these with your own drawings!
+   Draw your character facing away, turned sideways, and
+   facing the viewer. Save as PNG with a transparent
+   background in assets/character/ and change the names here.
+   ========================================================= */
+const FRAMES = {
+  back:  "assets/character/back.svg",
+  side:  "assets/character/side.svg",
+  front: "assets/character/front.svg",
+};
+// preload so the turn never flickers
+Object.values(FRAMES).forEach(src => { const i = new Image(); i.src = src; });
+
+/* ---------- tiny sound kit (made with code, no files) ---------- */
+let ac = null, master = null, soundOn = true;
+function audio(){
+  if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination); }
+  return ac;
+}
+function tone(f,{type="sine",dur=.25,vol=.2,when=0,to=null}={}){
+  if(!ac||!soundOn) return;
+  const t = ac.currentTime+when, o = ac.createOscillator(), g = ac.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+}
+function noise(dur=.9,from=300,to=2400,vol=.22){
+  if(!ac||!soundOn) return;
+  const len=ac.sampleRate*dur, b=ac.createBuffer(1,len,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.sin(i/len*Math.PI);
+  const s=ac.createBufferSource(); s.buffer=b;
+  const f=ac.createBiquadFilter(); f.type="bandpass"; f.Q.value=1.1;
+  f.frequency.setValueAtTime(from,ac.currentTime); f.frequency.exponentialRampToValueAtTime(to,ac.currentTime+dur*.9);
+  const g=ac.createGain(); g.gain.value=vol; s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+const sfx = {
+  pad(){ [196,246.9,293.7,392].forEach((f,i)=>{ tone(f,{type:"triangle",dur:5,vol:.05,when:i*.08}); tone(f*1.004,{dur:5,vol:.04}); }); },
+  whoosh(){ noise(.9,250,2600,.25); },
+  step(){ tone(140,{type:"triangle",dur:.12,vol:.18,to:90}); },
+  pop(i=0){ const n=[523.25,587.33,659.25,783.99,880,987.77][i%6]; tone(n,{type:"triangle",dur:.18,vol:.16,to:n*1.5}); tone(n*2,{dur:.3,vol:.05,when:.03}); },
+  hello(){ [659.25,783.99,1046.5].forEach((f,i)=>tone(f,{dur:.5,vol:.1,when:i*.09})); },
+  click(){ tone(880,{type:"triangle",dur:.08,vol:.12,to:1200}); },
+};
+
+/* ---------- animation helpers ---------- */
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let runId = 0;                        // lets "skip" / "replay" cancel a running sequence
+const alive = id => id === runId;
+function anim(el, frames, opts){ return el.animate(frames, {fill:"forwards", easing:"cubic-bezier(.2,.8,.2,1)", ...opts}).finished.catch(()=>{}); }
+const SPRING = "cubic-bezier(.34,1.56,.64,1)";
+
+/* drifting clouds over the painting */
+function makeClouds(){
+  const host = $("#scene1");
+  for(let i=0;i<6;i++){
+    const c = document.createElement("div"); c.className="cloud";
+    const w = 180+Math.random()*260; c.style.width=w+"px"; c.style.height=w*.45+"px";
+    c.style.top=(5+Math.random()*40)+"%"; c.style.left=(-30+Math.random()*100)+"%"; c.style.opacity=.35+Math.random()*.35;
+    host.insertBefore(c, $("#scene1 .shade"));
+    c.animate([{transform:"translateX(0)"},{transform:`translateX(${60+Math.random()*120}px)`}],{duration:14000+Math.random()*8000,direction:"alternate",iterations:Infinity,easing:"ease-in-out"});
+  }
+}
+
+function resetAll(){
+  document.getAnimations().forEach(a => { if(!a.effect?.target?.classList?.contains("cloud")) a.cancel(); });
+  $("#scene2").classList.remove("on");
+  $("#char").src = FRAMES.back;
+}
+
+/* ---------- THE SEQUENCE ---------- */
+async function play(){
+  const id = ++runId;
+  resetAll();
+  const city = $("#city");
+
+  // Scene 1: slow push-in on the painting, name appears
+  sfx.pad();
+  anim(city, [{transform:"scale(1)"},{transform:"scale(1.12)"}], {duration:4200, easing:"cubic-bezier(.45,0,.55,1)"});
+  await wait(900); if(!alive(id)) return;
+  anim($("#nameplate"), [{opacity:0,transform:"translateY(20px)"},{opacity:1,transform:"translateY(0)"}], {duration:1100});
+  await wait(2600); if(!alive(id)) return;
+
+  // Transition: dive into the tower, flash, cut to scene 2
+  sfx.whoosh();
+  anim($("#nameplate"), [{opacity:1},{opacity:0}], {duration:400});
+  anim(city, [{transform:"scale(1.12)",filter:"blur(0)"},{transform:"scale(2.6)",filter:"blur(6px)"}], {duration:1000, easing:"cubic-bezier(.7,0,.84,0)"});
+  await wait(750); if(!alive(id)) return;
+  await anim($("#flash"), [{opacity:0},{opacity:1}], {duration:250});
+  $("#scene2").classList.add("on");
+  anim($("#bg2"), [{transform:"scale(1.35)"},{transform:"scale(1.15)"}], {duration:2400});
+  anim($("#flash"), [{opacity:1},{opacity:0}], {duration:700});
+
+  // Character fades in, facing away (looking at the city)
+  const ch = $("#char");
+  ch.src = FRAMES.back;
+  anim(ch, [{opacity:0,transform:"translateY(30px)"},{opacity:1,transform:"translateY(0)"}], {duration:900});
+  anim($("#floorGlow"), [{opacity:0},{opacity:1}], {duration:1200});
+  await wait(1500); if(!alive(id)) return;
+
+  // The turn: back -> side -> front, with a little squash on each swap
+  for(const [frame, ms] of [["side",170],["front",0]]){
+    await anim(ch, [{transform:"scaleX(1)"},{transform:"scaleX(.88) scaleY(1.02)"}], {duration:110, easing:"ease-in"});
+    ch.src = FRAMES[frame]; sfx.step();
+    await anim(ch, [{transform:"scaleX(.88) scaleY(1.02)"},{transform:"scaleX(1) scaleY(1)"}], {duration:180, easing:SPRING});
+    await wait(ms); if(!alive(id)) return;
+  }
+  // tiny happy bounce
+  anim(ch, [{transform:"translateY(0)"},{transform:"translateY(-14px)"},{transform:"translateY(0)"}], {duration:420, easing:"ease-out"});
+  await wait(350); if(!alive(id)) return;
+
+  // Lines pop out one by one
+  const lines = [...document.querySelectorAll(".line")];
+  for(let i=0;i<lines.length;i++){
+    i===0 ? sfx.hello() : sfx.pop(i);
+    anim(lines[i], [{opacity:0,transform:"translateY(24px) scale(.96)"},{opacity:1,transform:"translateY(0) scale(1)"}], {duration:620, easing:SPRING});
+    await wait(i===0 ? 900 : 480); if(!alive(id)) return;
+  }
+  // idle breathing so she feels alive
+  ch.animate([{transform:"scaleY(1)"},{transform:"scaleY(1.012)"}],{duration:1800,direction:"alternate",iterations:Infinity,easing:"ease-in-out"});
+}
+
+/* jump straight to the end state */
+function skip(){
+  ++runId; resetAll();
+  $("#scene2").classList.add("on");
+  $("#char").src = FRAMES.front;
+  [$("#char"), $("#floorGlow"), ...document.querySelectorAll(".line")].forEach(el => anim(el,[{opacity:0},{opacity:1}],{duration:500}));
+}
+
+/* ---------- buttons ---------- */
+$("#startBtn").onclick = () => { audio(); $("#gate").classList.add("gone"); makeClouds(); play(); };
+$("#skipBtn").onclick = () => { audio(); sfx.click(); $("#gate").classList.add("gone"); skip(); };
+$("#replayBtn").onclick = () => { sfx.click(); play(); };
+$("#soundBtn").onclick = () => { audio(); soundOn = !soundOn; $("#soundBtn").textContent = soundOn ? "SOUND ON" : "SOUND OFF"; sfx.click(); };
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("pointerenter", () => tone(1300,{dur:.05,vol:.04})));
+</script>
+</body>
+</html>
